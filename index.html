@@ -244,6 +244,7 @@
             <option value="openlibrary">Open Library (Livros)</option>
             <option value="apple-movie">Apple (Filmes)</option>
             <option value="tvmaze">TVmaze (Séries)</option>
+            <option value="streaming">Netflix e Prime Video</option>
           </select>
           <button id="onlineSearchBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-indigo-400/90 hover:bg-indigo-500 text-white shadow-xs transition active:scale-95 shrink-0">
             Buscar online
@@ -391,6 +392,8 @@
           ✕
         </button>
       </div>
+
+      <div id="modalStreamingLinks" class="hidden space-y-1"></div>
 
       <!-- Avaliação interativa de 1 a 5 estrelas -->
       <div class="bg-white/65 border border-white/85 rounded-2xl p-3.5 flex items-center justify-between">
@@ -827,6 +830,11 @@
           ? `${item.author || "Autor"} ${item.year ? `• ${item.year}` : ""}`
           : `${item.category || "Catálogo"} ${item.year ? `• ${item.year}` : ""}`;
 
+      const streaming = document.getElementById("modalStreamingLinks");
+      streaming.innerHTML = "";
+      streaming.classList.toggle("hidden", collection === "books");
+      if (collection === "media") addStreamingLinks(streaming, item.title);
+
       const statusSelect = document.getElementById("modalStatusSelect");
       if (collection === "books") {
         statusSelect.innerHTML = `
@@ -918,6 +926,22 @@
 
     // Busca online na Open Library (livros), Apple (filmes) e TVmaze (séries)
     // Busca de filmes no catálogo público da Apple.
+    function addStreamingLinks(container, title) {
+      const links = document.createElement("div");
+      links.className = "flex flex-wrap gap-2 items-center";
+      const q = encodeURIComponent(title);
+      [
+        ["Buscar na Netflix", "https://www.netflix.com/search?q=" + q],
+        ["Buscar no Prime Video", "https://www.primevideo.com/search?phrase=" + q]
+      ].forEach(([label, url]) => {
+        const link = document.createElement("a");
+        link.textContent = label; link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+        link.className = "text-xs font-semibold text-indigo-700 underline";
+        links.appendChild(link);
+      });
+      container.appendChild(links);
+    }
+
     function searchAppleMovies(term) {
       return new Promise((resolve, reject) => {
         const name = "pagecutApple" + Date.now() + Math.random().toString(36).slice(2);
@@ -945,7 +969,17 @@
       }
 
       panel.classList.remove("hidden");
-      grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-4">Buscando "${term}"...</p>`;
+      if (source === "streaming") {
+        heading.textContent = "Consultar streaming — " + term;
+        grid.innerHTML = "";
+        const note = document.createElement("p");
+        note.className = "col-span-full text-sm";
+        note.textContent = "Abra a busca no serviço para conferir a disponibilidade na sua região.";
+        grid.appendChild(note);
+        addStreamingLinks(grid, term);
+        return;
+      }
+      grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-4">Buscando resultados...</p>`;
 
       try {
         if (source === "openlibrary") {
@@ -1059,7 +1093,9 @@
               } else showToast("Este título já está na biblioteca.");
               setActiveTab("movies");
             });
-            card.appendChild(button); grid.appendChild(card);
+            card.appendChild(button);
+            addStreamingLinks(card, item.title);
+            grid.appendChild(card);
           });
         }
       } catch {
