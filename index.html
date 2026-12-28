@@ -331,47 +331,6 @@
 
       <!-- ABA 2: FILMES & SÉRIES -->
       <section id="panel-movies" class="hidden space-y-6 sheet-enter">
-        <!-- Banners pastéis translúcidos em destaque -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <article class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-100/95 via-indigo-100/90 to-purple-100/95 border border-white/90 p-5 sm:p-6 flex flex-col justify-between min-h-[175px] shadow-sm transition hover:-translate-y-0.5">
-            <div class="max-w-xs z-10">
-              <span class="inline-block text-[11px] font-semibold bg-white/80 text-indigo-700 px-2.5 py-0.5 rounded-full mb-2">
-                Filme em Destaque
-              </span>
-              <h2 class="font-serif text-xl sm:text-2xl font-semibold text-slate-800 leading-snug">A Travessia do Horizonte Azul</h2>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">Aventura • 2024 • Crítica ★ 4.8</p>
-            </div>
-            <div class="mt-4 flex items-center gap-2 z-10">
-              <button type="button" data-open-media="ms1" class="open-media-modal-btn bg-white/90 hover:bg-white text-indigo-800 border border-indigo-200/70 text-xs font-semibold px-3.5 py-2 rounded-full transition active:scale-95 shadow-2xs">
-                Avaliar &amp; detalhes
-              </button>
-              <button type="button" data-pill-jump="Aventura" class="pill-jump-btn glass-chip hover:bg-white text-slate-700 text-xs font-medium px-3 py-2 rounded-full transition active:scale-95">
-                Ver Aventura
-              </button>
-            </div>
-            <div class="w-36 h-36 rounded-full bg-sky-200/55 blur-2xl absolute -right-6 -bottom-8 pointer-events-none"></div>
-          </article>
-
-          <article class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-100/95 via-orange-100/90 to-amber-100/95 border border-white/90 p-5 sm:p-6 flex flex-col justify-between min-h-[175px] shadow-sm transition hover:-translate-y-0.5">
-            <div class="max-w-xs z-10">
-              <span class="inline-block text-[11px] font-semibold bg-white/80 text-rose-700 px-2.5 py-0.5 rounded-full mb-2">
-                Série em Destaque
-              </span>
-              <h2 class="font-serif text-xl sm:text-2xl font-semibold text-slate-800 leading-snug">Crônicas da Vila Encantada</h2>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">Animação • 2025 • Crítica ★ 4.9</p>
-            </div>
-            <div class="mt-4 flex items-center gap-2 z-10">
-              <button type="button" data-open-media="ms2" class="open-media-modal-btn bg-white/90 hover:bg-white text-rose-800 border border-rose-200/70 text-xs font-semibold px-3.5 py-2 rounded-full transition active:scale-95 shadow-2xs">
-                Avaliar &amp; detalhes
-              </button>
-              <button type="button" data-pill-jump="Animação" class="pill-jump-btn glass-chip hover:bg-white text-slate-700 text-xs font-medium px-3 py-2 rounded-full transition active:scale-95">
-                Ver Animação
-              </button>
-            </div>
-            <div class="w-36 h-36 rounded-full bg-rose-200/55 blur-2xl absolute -right-6 -bottom-8 pointer-events-none"></div>
-          </article>
-        </div>
-
         <!-- Pílulas de categoria roláveis -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
@@ -505,175 +464,41 @@
 
     const CATEGORIES = ["Em alta", "Aventura", "Animação", "Romance", "Ação", "Terror", "Dorama", "Especial"];
 
-    const INITIAL_BOOKS = [
-      {
-        id: "bk1",
-        title: "A Biblioteca da Meia-Noite",
-        author: "Matt Haig",
-        year: "2020",
-        cover: "https://placehold.co/320x480/e0e7ff/3730a3?text=Biblioteca+da+Meia-Noite",
-        status: "reading",
-        rating: 5,
-        note: "Capítulos leves e reflexivos antes de dormir."
-      },
-      {
-        id: "bk2",
-        title: "Orgulho e Preconceito",
-        author: "Jane Austen",
-        year: "1813",
-        cover: "https://placehold.co/320x480/f3e8ff/6b21a8?text=Orgulho+e+Preconceito",
-        status: "reading",
-        rating: 4,
-        note: "Diálogos afiados e muita ironia elegante."
-      },
-      {
-        id: "bk3",
-        title: "A Vida Invisível de Addie LaRue",
-        author: "V. E. Schwab",
-        year: "2020",
-        cover: "https://placehold.co/320x480/fce7f3/9d174d?text=Addie+LaRue",
-        status: "done",
-        rating: 5,
-        note: "Final emocionante, favoritado com 5 estrelas."
-      },
-      {
-        id: "bk4",
-        title: "Duna",
-        author: "Frank Herbert",
-        year: "1965",
-        cover: "https://placehold.co/320x480/fef3c7/92400e?text=Duna",
-        status: "done",
-        rating: 4,
-        note: "Universo gigantesco e detalhado."
-      },
-      {
-        id: "bk5",
-        title: "O Hobbit",
-        author: "J.R.R. Tolkien",
-        year: "1937",
-        cover: "https://placehold.co/320x480/d1fae5/065f46?text=O+Hobbit",
-        status: "done",
-        rating: 5,
-        note: "Aventura clássica que dá vontade de viajar."
-      },
-      {
-        id: "bk6",
-        title: "Piranesi",
-        author: "Susanna Clarke",
-        year: "2020",
-        cover: "https://placehold.co/320x480/e0f2fe/075985?text=Piranesi",
-        status: "planned",
-        rating: 0,
-        note: ""
-      },
-      {
-        id: "bk7",
-        title: "Flores para Algernon",
-        author: "Daniel Keyes",
-        year: "1966",
-        cover: "https://placehold.co/320x480/ffedd5/9a3412?text=Flores+para+Algernon",
-        status: "planned",
-        rating: 0,
-        note: ""
-      }
-    ];
+    const INITIAL_BOOKS = [];
+    const INITIAL_MEDIA = [];
 
-    const INITIAL_MEDIA = [
-      {
-        id: "ms1",
-        title: "A Travessia do Horizonte Azul",
-        kind: "Filme",
-        category: "Aventura",
-        categories: ["Em alta", "Aventura", "Ação"],
-        year: "2024",
-        poster: "https://placehold.co/320x480/dbeafe/1e40af?text=Horizonte+Azul",
-        status: "watched",
-        rating: 5,
-        note: "Fotografia em tons azuis lindíssima."
-      },
-      {
-        id: "ms2",
-        title: "Crônicas da Vila Encantada",
-        kind: "Série",
-        category: "Animação",
-        categories: ["Em alta", "Animação", "Especial"],
-        year: "2025",
-        poster: "https://placehold.co/320x480/ffedd5/9a3412?text=Vila+Encantada",
-        status: "watching",
-        rating: 5,
-        note: "Animação fluida e trilha sonora acolhedora."
-      },
-      {
-        id: "ms3",
-        title: "Cartas de Seul",
-        kind: "Série",
-        category: "Dorama",
-        categories: ["Em alta", "Dorama", "Romance"],
-        year: "2024",
-        poster: "https://placehold.co/320x480/fce7f3/9d174d?text=Cartas+de+Seul",
-        status: "watched",
-        rating: 4,
-        note: "Romance suave para maratonar no fim de semana."
-      },
-      {
-        id: "ms4",
-        title: "Noite no Farol Antigo",
-        kind: "Filme",
-        category: "Terror",
-        categories: ["Terror", "Em alta"],
-        year: "2023",
-        poster: "https://placehold.co/320x480/e0e7ff/3730a3?text=Farol+Antigo",
-        status: "watchlist",
-        rating: 0,
-        note: ""
-      },
-      {
-        id: "ms5",
-        title: "Sol de Primavera",
-        kind: "Filme",
-        category: "Romance",
-        categories: ["Romance", "Especial"],
-        year: "2024",
-        poster: "https://placehold.co/320x480/ffe4e6/9f1239?text=Sol+de+Primavera",
-        status: "watchlist",
-        rating: 0,
-        note: ""
-      },
-      {
-        id: "ms6",
-        title: "Rota Veloz 99",
-        kind: "Filme",
-        category: "Ação",
-        categories: ["Ação", "Em alta"],
-        year: "2025",
-        poster: "https://placehold.co/320x480/e0f2fe/075985?text=Rota+Veloz+99",
-        status: "watchlist",
-        rating: 0,
-        note: ""
-      },
-      {
-        id: "ms7",
-        title: "Estação das Flores",
-        kind: "Série",
-        category: "Dorama",
-        categories: ["Dorama", "Romance", "Especial"],
-        year: "2023",
-        poster: "https://placehold.co/320x480/f3e8ff/6b21a8?text=Estacao+das+Flores",
-        status: "watched",
-        rating: 4,
-        note: ""
-      }
-    ];
+    // Remove apenas os exemplos originais de versões anteriores.
+    const EXAMPLE_TITLES = {
+  "bk1": "A Biblioteca da Meia-Noite",
+  "bk2": "Orgulho e Preconceito",
+  "bk3": "A Vida Invisível de Addie LaRue",
+  "bk4": "Duna",
+  "bk5": "O Hobbit",
+  "bk6": "Piranesi",
+  "bk7": "Flores para Algernon",
+  "ms1": "A Travessia do Horizonte Azul",
+  "ms2": "Crônicas da Vila Encantada",
+  "ms3": "Cartas de Seul",
+  "ms4": "Noite no Farol Antigo",
+  "ms5": "Sol de Primavera",
+  "ms6": "Rota Veloz 99",
+  "ms7": "Estação das Flores"
+};
+    function withoutExamples(items) {
+      return items.filter((item) => item && !(Object.prototype.hasOwnProperty.call(EXAMPLE_TITLES, item.id) && EXAMPLE_TITLES[item.id] === item.title));
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return { books: INITIAL_BOOKS, media: INITIAL_MEDIA };
         const parsed = JSON.parse(raw);
-        return {
-          books: Array.isArray(parsed.books) ? parsed.books : INITIAL_BOOKS,
-          media: Array.isArray(parsed.media) ? parsed.media : INITIAL_MEDIA
-        };
+        const books = withoutExamples(Array.isArray(parsed.books) ? parsed.books : INITIAL_BOOKS);
+        const media = withoutExamples(Array.isArray(parsed.media) ? parsed.media : INITIAL_MEDIA);
+        if (books.length !== (parsed.books || []).length || media.length !== (parsed.media || []).length) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ books, media }));
+        }
+        return { books, media };
       } catch {
         return { books: INITIAL_BOOKS, media: INITIAL_MEDIA };
       }
@@ -692,6 +517,8 @@
     };
 
     function saveState() {
+      state.books = withoutExamples(state.books);
+      state.media = withoutExamples(state.media);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ books: state.books, media: state.media }));
       } catch {
