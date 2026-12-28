@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PageCut — Livros, Filmes e Séries</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Esconde barra de rolagem horizontal mantendo deslize suave */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Fundo pastel suave estilo iPadOS / iOS */
+    .pagecut-bg {
+      background-color: #f4f2f8;
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(199, 210, 254, 0.72) 0%, transparent 45%),
+        radial-gradient(circle at 86% 16%, rgba(254, 215, 170, 0.58) 0%, transparent 44%),
+        radial-gradient(circle at 78% 84%, rgba(233, 213, 255, 0.65) 0%, transparent 48%),
+        radial-gradient(circle at 20% 85%, rgba(187, 247, 208, 0.52) 0%, transparent 45%);
+    }
+
+    /* Vidro fosco / translúcido estilo iPadOS */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        0 18px 40px -18px rgba(71, 85, 105, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .glass-chip {
+      background: rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 6px 16px -8px rgba(71, 85, 105, 0.12);
+    }
+
+    /* Prateleira tridimensional sombreada onde os livros ficam apoiados */
+    .bookshelf-zone {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(248, 244, 238, 0.78) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 26px;
+      padding: 20px 18px 0;
+      box-shadow:
+        0 14px 32px -18px rgba(51, 65, 85, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    .shelf-plank {
+      height: 16px;
+      margin: 10px -18px 0;
+      background: linear-gradient(180deg, #fffdf9 0%, #efe7da 58%, #dfd3c0 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid rgba(148, 130, 108, 0.25);
+      box-shadow:
+        0 8px 18px -6px rgba(71, 58, 42, 0.24),
+        inset 0 2px 3px rgba(255, 255, 255, 0.8);
+      position: relative;
+    }
+
+    /* Livro na prateleira com animação tátil ao passar o mouse e ao clicar */
+    .shelf-book {
+      perspective: 900px;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .shelf-book-inner {
+      transform-origin: bottom center;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow:
+        0 10px 18px -8px rgba(30, 41, 59, 0.22),
+        0 2px 6px rgba(30, 41, 59, 0.08);
+    }
+
+    .shelf-book:hover .shelf-book-inner {
+      transform: translateY(-10px) rotateY(-8deg) rotateZ(-1.2deg) scale(1.03);
+      box-shadow:
+        0 22px 30px -10px rgba(51, 65, 85, 0.3),
+        0 6px 12px rgba(51, 65, 85, 0.12);
+    }
+
+    .shelf-book:active .shelf-book-inner {
+      transform: translateY(-4px) rotateY(-4deg) scale(0.985);
+    }
+
+    /* Animação de "pop" tátil nas estrelas e botões */
+    @keyframes starPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.38) rotate(-8deg); }
+      100% { transform: scale(1); }
+    }
+
+    .star-pop {
+      animation: starPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes sheetEnter {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .sheet-enter {
+      animation: sheetEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Moldura iPad opcional no notebook */
+    body.ipad-frame-mode {
+      padding: 18px;
+    }
+
+    body.ipad-frame-mode .device-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      border-radius: 38px;
+      border: 10px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        0 30px 70px -20px rgba(51, 65, 85, 0.24),
+        0 0 0 1px rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    /* Modo Celular alternável */
+    body.mobile-frame-mode {
+      padding: 14px;
+    }
+
+    body.mobile-frame-mode .device-shell {
+      max-width: 405px;
+      margin: 0 auto;
+      border-radius: 42px;
+      border: 9px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 28px 65px -18px rgba(51, 65, 85, 0.26),
+        0 0 0 1px rgba(148, 163, 184, 0.24);
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="pagecut-bg ipad-frame-mode text-slate-700 font-sans antialiased min-h-screen transition-all duration-300">
+  <!-- Barra superior fixa translúcida de controle -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-white/80 px-3 sm:px-6 py-2.5 mb-3 rounded-2xl max-w-6xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Marca PageCut -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-200/90 via-purple-200/90 to-rose-200/90 border border-white flex items-center justify-center shadow-xs">
+          <span class="font-serif font-semibold text-indigo-900 text-lg leading-none">P</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-semibold text-sm text-slate-800 tracking-tight">PageCut</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider bg-indigo-100/90 text-indigo-700 px-2 py-0.5 rounded-full">iPadOS</span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Livros, filmes e séries em um só lugar</p>
+        </div>
+      </div>
+
+      <!-- Abas principais -->
+      <nav class="flex items-center gap-1 bg-white/55 border border-white/85 p-1 rounded-full" aria-label="Navegação principal">
+        <button type="button" data-tab="bookshelf" class="main-tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-indigo-400/90 text-white shadow-xs transition active:scale-95">
+          Estante de Livros
+        </button>
+        <button type="button" data-tab="movies" class="main-tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95">
+          Filmes &amp; Séries
+        </button>
+      </nav>
+
+      <!-- Modos de visualização (iPad / Celular / Fluido) + Backup JSON -->
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-0.5 bg-white/55 border border-white/85 p-1 rounded-full text-xs">
+          <button type="button" id="modeIpadBtn" class="px-2.5 py-1 rounded-full font-medium bg-white/95 text-slate-800 shadow-2xs transition active:scale-95">
+            iPad
+          </button>
+          <button type="button" id="modeMobileBtn" class="px-2.5 py-1 rounded-full font-medium text-slate-600 hover:text-slate-900 transition active:scale-95">
+            Celular
+          </button>
+          <button type="button" id="modeFullBtn" class="hidden sm:inline-flex px-2.5 py-1 rounded-full font-medium text-slate-600 hover:text-slate-900 transition active:scale-95">
+            Tela cheia
+          </button>
+        </div>
+
+        <button type="button" id="exportBtn" class="hidden md:inline-flex px-3 py-1.5 rounded-full text-xs font-medium glass-chip hover:bg-white/90 text-slate-700 transition active:scale-95">
+          Exportar JSON
+        </button>
+        <button type="button" id="importBtn" class="hidden md:inline-flex px-3 py-1.5 rounded-full text-xs font-medium glass-chip hover:bg-white/90 text-slate-700 transition active:scale-95">
+          Importar
+        </button>
+        <input type="file" id="importInput" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast translúcido estilo iOS -->
+  <div id="iosToast" class="fixed bottom-24 sm:bottom-6 right-4 z-50 hidden max-w-xs glass-panel text-slate-800 text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl">
+  </div>
+
+  <!-- Moldura principal do aplicativo -->
+  <div class="device-shell glass-panel rounded-[32px] transition-all duration-300">
+    <!-- Cabeçalho interno estilo tablet -->
+    <div class="border-b border-white/75 bg-white/40 px-4 sm:px-7 py-4 flex flex-col gap-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span id="heroKicker" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700 bg-indigo-100/85 border border-indigo-200/70 px-2.5 py-0.5 rounded-full">
+            ✨ Estante interativa com prateleiras
+          </span>
+          <h1 id="heroTitle" class="font-serif text-2xl sm:text-3xl font-semibold text-slate-800 mt-1 tracking-tight">
+            PageCut — Estante de Livros
+          </h1>
+        </div>
+
+        <!-- Contadores rápidos -->
+        <div class="flex items-center gap-2 text-xs">
+          <div class="glass-chip px-3 py-1.5 rounded-2xl text-center">
+            <span class="block font-bold text-slate-800 text-sm" id="countBooksDone">0</span>
+            <span class="text-[10px] text-slate-500">Livros lidos</span>
+          </div>
+          <div class="glass-chip px-3 py-1.5 rounded-2xl text-center">
+            <span class="block font-bold text-slate-800 text-sm" id="countMediaDone">0</span>
+            <span class="text-[10px] text-slate-500">Vistos</span>
+          </div>
+          <div class="glass-chip px-3 py-1.5 rounded-2xl text-center">
+            <span class="block font-bold text-amber-600 text-sm" id="countRated">0</span>
+            <span class="text-[10px] text-slate-500">Avaliados ★</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de busca local + busca online (Open Library / TMDB) -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div class="flex-1 flex items-center gap-2 bg-white/75 focus-within:bg-white/95 focus-within:ring-2 focus-within:ring-indigo-300/80 border border-white rounded-full px-4 py-2 transition shadow-2xs">
+          <span class="text-slate-400 text-sm">🔍</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Filtrar na sua coleção ou buscar novo título online..."
+            class="w-full bg-transparent text-xs sm:text-sm text-slate-700 placeholder-slate-400 focus:outline-none"
+          />
+          <button id="clearLocalSearchBtn" type="button" class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-200/75 px-2.5 py-0.5 rounded-full transition">
+            Limpar
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <select id="onlineApiSelect" aria-label="Escolher catálogo online" class="glass-chip rounded-full px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
+            <option value="openlibrary">Open Library (Livros)</option>
+            <option value="tmdb-movie">TMDB (Filmes)</option>
+            <option value="tmdb-tv">TMDB (Séries)</option>
+          </select>
+          <button id="onlineSearchBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-indigo-400/90 hover:bg-indigo-500 text-white shadow-xs transition active:scale-95 shrink-0">
+            Buscar online
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Área de conteúdo principal -->
+    <main class="p-4 sm:p-7 pb-28 sm:pb-8 space-y-7">
+      <!-- Painel de resultados da busca online -->
+      <div id="onlineResultsPanel" class="hidden glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5 sheet-enter">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-semibold text-purple-700 bg-purple-100/90 px-2.5 py-0.5 rounded-full">Catálogo Externo</span>
+            <h2 id="onlineResultsHeading" class="text-base sm:text-lg font-bold text-slate-800 mt-1">Resultados encontrados</h2>
+          </div>
+          <button id="closeOnlineResultsBtn" type="button" class="glass-chip hover:bg-white text-xs font-semibold text-slate-700 px-3.5 py-1.5 rounded-full transition active:scale-95">
+            Fechar
+          </button>
+        </div>
+        <div id="onlineResultsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+      </div>
+
+      <!-- ABA 1: ESTANTE DE LIVROS COM PRATELEIRAS SOMBREADAS -->
+      <section id="panel-bookshelf" class="space-y-6 sheet-enter">
+        <!-- Filtros de status de leitura -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar glass-chip p-1 rounded-full text-xs">
+            <button type="button" data-book-status="all" class="book-status-btn px-3.5 py-1.5 rounded-full font-semibold bg-indigo-400/90 text-white transition active:scale-95 shrink-0">
+              Todos
+            </button>
+            <button type="button" data-book-status="reading" class="book-status-btn px-3.5 py-1.5 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0">
+              Lendo agora
+            </button>
+            <button type="button" data-book-status="done" class="book-status-btn px-3.5 py-1.5 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0">
+              Concluídos
+            </button>
+            <button type="button" data-book-status="planned" class="book-status-btn px-3.5 py-1.5 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0">
+              Quero ler
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">Clique em qualquer livro para abrir os detalhes e avaliar com ★</p>
+        </div>
+
+        <!-- Prateleira 1: Lendo agora -->
+        <div class="bookshelf-zone">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-2xs"></span>
+              <h2 class="font-serif text-lg sm:text-xl font-semibold text-slate-800">Lendo agora</h2>
+            </div>
+            <span id="shelfCountReading" class="text-xs font-semibold text-slate-600 bg-white/75 border border-white px-2.5 py-0.5 rounded-full">0 livros</span>
+          </div>
+          <div id="shelfReadingBooks" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5 items-end min-h-[190px]"></div>
+          <div class="shelf-plank"></div>
+        </div>
+
+        <!-- Prateleira 2: Concluídos -->
+        <div class="bookshelf-zone">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-2xs"></span>
+              <h2 class="font-serif text-lg sm:text-xl font-semibold text-slate-800">Concluídos</h2>
+            </div>
+            <span id="shelfCountDone" class="text-xs font-semibold text-slate-600 bg-white/75 border border-white px-2.5 py-0.5 rounded-full">0 livros</span>
+          </div>
+          <div id="shelfDoneBooks" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5 items-end min-h-[190px]"></div>
+          <div class="shelf-plank"></div>
+        </div>
+
+        <!-- Prateleira 3: Quero ler -->
+        <div class="bookshelf-zone">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shadow-2xs"></span>
+              <h2 class="font-serif text-lg sm:text-xl font-semibold text-slate-800">Quero ler</h2>
+            </div>
+            <span id="shelfCountPlanned" class="text-xs font-semibold text-slate-600 bg-white/75 border border-white px-2.5 py-0.5 rounded-full">0 livros</span>
+          </div>
+          <div id="shelfPlannedBooks" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5 items-end min-h-[190px]"></div>
+          <div class="shelf-plank"></div>
+        </div>
+      </section>
+
+      <!-- ABA 2: FILMES & SÉRIES -->
+      <section id="panel-movies" class="hidden space-y-6 sheet-enter">
+        <!-- Banners pastéis translúcidos em destaque -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <article class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-100/95 via-indigo-100/90 to-purple-100/95 border border-white/90 p-5 sm:p-6 flex flex-col justify-between min-h-[175px] shadow-sm transition hover:-translate-y-0.5">
+            <div class="max-w-xs z-10">
+              <span class="inline-block text-[11px] font-semibold bg-white/80 text-indigo-700 px-2.5 py-0.5 rounded-full mb-2">
+                Filme em Destaque
+              </span>
+              <h2 class="font-serif text-xl sm:text-2xl font-semibold text-slate-800 leading-snug">A Travessia do Horizonte Azul</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">Aventura • 2024 • Crítica ★ 4.8</p>
+            </div>
+            <div class="mt-4 flex items-center gap-2 z-10">
+              <button type="button" data-open-media="ms1" class="open-media-modal-btn bg-white/90 hover:bg-white text-indigo-800 border border-indigo-200/70 text-xs font-semibold px-3.5 py-2 rounded-full transition active:scale-95 shadow-2xs">
+                Avaliar &amp; detalhes
+              </button>
+              <button type="button" data-pill-jump="Aventura" class="pill-jump-btn glass-chip hover:bg-white text-slate-700 text-xs font-medium px-3 py-2 rounded-full transition active:scale-95">
+                Ver Aventura
+              </button>
+            </div>
+            <div class="w-36 h-36 rounded-full bg-sky-200/55 blur-2xl absolute -right-6 -bottom-8 pointer-events-none"></div>
+          </article>
+
+          <article class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-100/95 via-orange-100/90 to-amber-100/95 border border-white/90 p-5 sm:p-6 flex flex-col justify-between min-h-[175px] shadow-sm transition hover:-translate-y-0.5">
+            <div class="max-w-xs z-10">
+              <span class="inline-block text-[11px] font-semibold bg-white/80 text-rose-700 px-2.5 py-0.5 rounded-full mb-2">
+                Série em Destaque
+              </span>
+              <h2 class="font-serif text-xl sm:text-2xl font-semibold text-slate-800 leading-snug">Crônicas da Vila Encantada</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">Animação • 2025 • Crítica ★ 4.9</p>
+            </div>
+            <div class="mt-4 flex items-center gap-2 z-10">
+              <button type="button" data-open-media="ms2" class="open-media-modal-btn bg-white/90 hover:bg-white text-rose-800 border border-rose-200/70 text-xs font-semibold px-3.5 py-2 rounded-full transition active:scale-95 shadow-2xs">
+                Avaliar &amp; detalhes
+              </button>
+              <button type="button" data-pill-jump="Animação" class="pill-jump-btn glass-chip hover:bg-white text-slate-700 text-xs font-medium px-3 py-2 rounded-full transition active:scale-95">
+                Ver Animação
+              </button>
+            </div>
+            <div class="w-36 h-36 rounded-full bg-rose-200/55 blur-2xl absolute -right-6 -bottom-8 pointer-events-none"></div>
+          </article>
+        </div>
+
+        <!-- Pílulas de categoria roláveis -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Categorias</span>
+            <span id="activeCategoryPillLabel" class="text-xs font-semibold text-indigo-600">Em alta</span>
+          </div>
+          <div id="categoryPillsRow" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Filtro por status de visualização -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-serif text-lg sm:text-xl font-semibold text-slate-800">Sua lista de Filmes &amp; Séries</h2>
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar glass-chip p-1 rounded-full text-xs">
+            <button type="button" data-media-filter="all" class="media-filter-btn px-3 py-1 rounded-full font-semibold bg-indigo-400/90 text-white transition active:scale-95 shrink-0">Todos</button>
+            <button type="button" data-media-filter="watched" class="media-filter-btn px-3 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0">Já vi</button>
+            <button type="button" data-media-filter="watching" class="media-filter-btn px-3 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0">Assistindo</button>
+            <button type="button" data-media-filter="watchlist" class="media-filter-btn px-3 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0">Quero ver</button>
+          </div>
+        </div>
+
+        <!-- Grade de pôsteres com estrelas clicáveis -->
+        <div id="mediaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Barra inferior flutuante translúcida no celular -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 sm:hidden glass-panel rounded-full px-2.5 py-1.5 flex items-center gap-1.5 shadow-xl">
+    <button type="button" data-tab="bookshelf" class="mobile-tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-indigo-400/90 text-white transition active:scale-95">
+      <span>📚</span>
+      <span>Livros</span>
+    </button>
+    <button type="button" data-tab="movies" class="mobile-tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-slate-600 transition active:scale-95">
+      <span>🎬</span>
+      <span>Filmes &amp; Séries</span>
+    </button>
+  </div>
+
+  <!-- Modal / Sheet translúcido estilo iOS para detalhes e avaliação por estrelas -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/25 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="detailModalCard" class="glass-panel w-full sm:max-w-lg rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-6 space-y-4 sheet-enter max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <img
+            id="modalCoverImg"
+            src="https://placehold.co/240x360/e0e7ff/3730a3?text=PageCut"
+            onerror="this.src='https://placehold.co/240x360/e0e7ff/3730a3?text=PageCut'"
+            alt="Capa ou pôster selecionado"
+            class="w-16 h-24 rounded-2xl object-cover shadow-md border border-white/90 shrink-0"
+          />
+          <div>
+            <span id="modalKindBadge" class="inline-block text-[11px] font-semibold bg-indigo-100/90 text-indigo-700 px-2.5 py-0.5 rounded-full">Livro</span>
+            <h3 id="modalTitle" class="font-serif text-xl font-semibold text-slate-800 leading-tight mt-1">Título</h3>
+            <p id="modalSubtitle" class="text-xs text-slate-500 mt-0.5">Autor • Ano</p>
+          </div>
+        </div>
+        <button id="closeModalBtn" type="button" aria-label="Fechar janela" class="glass-chip hover:bg-white w-8 h-8 rounded-full flex items-center justify-center text-slate-600 font-semibold transition active:scale-95">
+          ✕
+        </button>
+      </div>
+
+      <!-- Avaliação interativa de 1 a 5 estrelas -->
+      <div class="bg-white/65 border border-white/85 rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-700">Sua avaliação</p>
+          <p id="modalRatingLabel" class="text-[11px] text-slate-500">Toque nas estrelas para escolher de 1 a 5</p>
+        </div>
+        <div id="modalStarPicker" class="flex items-center gap-1" role="group" aria-label="Avaliação por estrelas de 1 a 5">
+          <!-- Preenchido via JS -->
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="space-y-1.5">
+        <label for="modalStatusSelect" class="block text-xs font-semibold text-slate-700">Status na coleção</label>
+        <select id="modalStatusSelect" class="w-full bg-white/80 border border-white rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          <!-- Opções preenchidas dinamicamente -->
+        </select>
+      </div>
+
+      <!-- Nota / resenha curta pessoal -->
+      <div class="space-y-1.5">
+        <label for="modalNoteInput" class="block text-xs font-semibold text-slate-700">Sua anotação curta</label>
+        <textarea
+          id="modalNoteInput"
+          rows="2"
+          placeholder="Escreva o que você achou, uma cena marcante ou citação..."
+          class="w-full bg-white/80 border border-white rounded-2xl px-3.5 py-2 text-xs sm:text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+        ></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="modalDeleteBtn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-100/75 hover:bg-rose-100 px-3.5 py-2 rounded-full transition active:scale-95">
+          Remover item
+        </button>
+        <button id="modalSaveBtn" type="button" class="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-indigo-400/95 hover:bg-indigo-500 text-white shadow-sm transition active:scale-95">
+          Salvar alterações
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Chave opcional do TMDB para pesquisa ao vivo de filmes e séries
+    const TMDB_API_KEY = "";
+    const STORAGE_KEY = "pagecut_preview_state_v1";
+
+    const CATEGORIES = ["Em alta", "Aventura", "Animação", "Romance", "Ação", "Terror", "Dorama", "Especial"];
+
+    const INITIAL_BOOKS = [
+      {
+        id: "bk1",
+        title: "A Biblioteca da Meia-Noite",
+        author: "Matt Haig",
+        year: "2020",
+        cover: "https://placehold.co/320x480/e0e7ff/3730a3?text=Biblioteca+da+Meia-Noite",
+        status: "reading",
+        rating: 5,
+        note: "Capítulos leves e reflexivos antes de dormir."
+      },
+      {
+        id: "bk2",
+        title: "Orgulho e Preconceito",
+        author: "Jane Austen",
+        year: "1813",
+        cover: "https://placehold.co/320x480/f3e8ff/6b21a8?text=Orgulho+e+Preconceito",
+        status: "reading",
+        rating: 4,
+        note: "Diálogos afiados e muita ironia elegante."
+      },
+      {
+        id: "bk3",
+        title: "A Vida Invisível de Addie LaRue",
+        author: "V. E. Schwab",
+        year: "2020",
+        cover: "https://placehold.co/320x480/fce7f3/9d174d?text=Addie+LaRue",
+        status: "done",
+        rating: 5,
+        note: "Final emocionante, favoritado com 5 estrelas."
+      },
+      {
+        id: "bk4",
+        title: "Duna",
+        author: "Frank Herbert",
+        year: "1965",
+        cover: "https://placehold.co/320x480/fef3c7/92400e?text=Duna",
+        status: "done",
+        rating: 4,
+        note: "Universo gigantesco e detalhado."
+      },
+      {
+        id: "bk5",
+        title: "O Hobbit",
+        author: "J.R.R. Tolkien",
+        year: "1937",
+        cover: "https://placehold.co/320x480/d1fae5/065f46?text=O+Hobbit",
+        status: "done",
+        rating: 5,
+        note: "Aventura clássica que dá vontade de viajar."
+      },
+      {
+        id: "bk6",
+        title: "Piranesi",
+        author: "Susanna Clarke",
+        year: "2020",
+        cover: "https://placehold.co/320x480/e0f2fe/075985?text=Piranesi",
+        status: "planned",
+        rating: 0,
+        note: ""
+      },
+      {
+        id: "bk7",
+        title: "Flores para Algernon",
+        author: "Daniel Keyes",
+        year: "1966",
+        cover: "https://placehold.co/320x480/ffedd5/9a3412?text=Flores+para+Algernon",
+        status: "planned",
+        rating: 0,
+        note: ""
+      }
+    ];
+
+    const INITIAL_MEDIA = [
+      {
+        id: "ms1",
+        title: "A Travessia do Horizonte Azul",
+        kind: "Filme",
+        category: "Aventura",
+        categories: ["Em alta", "Aventura", "Ação"],
+        year: "2024",
+        poster: "https://placehold.co/320x480/dbeafe/1e40af?text=Horizonte+Azul",
+        status: "watched",
+        rating: 5,
+        note: "Fotografia em tons azuis lindíssima."
+      },
+      {
+        id: "ms2",
+        title: "Crônicas da Vila Encantada",
+        kind: "Série",
+        category: "Animação",
+        categories: ["Em alta", "Animação", "Especial"],
+        year: "2025",
+        poster: "https://placehold.co/320x480/ffedd5/9a3412?text=Vila+Encantada",
+        status: "watching",
+        rating: 5,
+        note: "Animação fluida e trilha sonora acolhedora."
+      },
+      {
+        id: "ms3",
+        title: "Cartas de Seul",
+        kind: "Série",
+        category: "Dorama",
+        categories: ["Em alta", "Dorama", "Romance"],
+        year: "2024",
+        poster: "https://placehold.co/320x480/fce7f3/9d174d?text=Cartas+de+Seul",
+        status: "watched",
+        rating: 4,
+        note: "Romance suave para maratonar no fim de semana."
+      },
+      {
+        id: "ms4",
+        title: "Noite no Farol Antigo",
+        kind: "Filme",
+        category: "Terror",
+        categories: ["Terror", "Em alta"],
+        year: "2023",
+        poster: "https://placehold.co/320x480/e0e7ff/3730a3?text=Farol+Antigo",
+        status: "watchlist",
+        rating: 0,
+        note: ""
+      },
+      {
+        id: "ms5",
+        title: "Sol de Primavera",
+        kind: "Filme",
+        category: "Romance",
+        categories: ["Romance", "Especial"],
+        year: "2024",
+        poster: "https://placehold.co/320x480/ffe4e6/9f1239?text=Sol+de+Primavera",
+        status: "watchlist",
+        rating: 0,
+        note: ""
+      },
+      {
+        id: "ms6",
+        title: "Rota Veloz 99",
+        kind: "Filme",
+        category: "Ação",
+        categories: ["Ação", "Em alta"],
+        year: "2025",
+        poster: "https://placehold.co/320x480/e0f2fe/075985?text=Rota+Veloz+99",
+        status: "watchlist",
+        rating: 0,
+        note: ""
+      },
+      {
+        id: "ms7",
+        title: "Estação das Flores",
+        kind: "Série",
+        category: "Dorama",
+        categories: ["Dorama", "Romance", "Especial"],
+        year: "2023",
+        poster: "https://placehold.co/320x480/f3e8ff/6b21a8?text=Estacao+das+Flores",
+        status: "watched",
+        rating: 4,
+        note: ""
+      }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { books: INITIAL_BOOKS, media: INITIAL_MEDIA };
+        const parsed = JSON.parse(raw);
+        return {
+          books: Array.isArray(parsed.books) && parsed.books.length ? parsed.books : INITIAL_BOOKS,
+          media: Array.isArray(parsed.media) && parsed.media.length ? parsed.media : INITIAL_MEDIA
+        };
+      } catch {
+        return { books: INITIAL_BOOKS, media: INITIAL_MEDIA };
+      }
+    }
+
+    const loaded = loadState();
+    const state = {
+      activeTab: "bookshelf",
+      bookStatusFilter: "all",
+      activeCategory: "Em alta",
+      mediaStatusFilter: "all",
+      searchQuery: "",
+      books: loaded.books,
+      media: loaded.media,
+      modalTarget: null // { collection: 'books' | 'media', id: string, tempRating: number }
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ books: state.books, media: state.media }));
+      } catch {
+        showToast("Não foi possível salvar no navegador.");
+      }
+      updateCounters();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("iosToast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+
+    function updateCounters() {
+      const booksDone = state.books.filter((b) => b.status === "done").length;
+      const mediaDone = state.media.filter((m) => m.status === "watched").length;
+      const ratedBooks = state.books.filter((b) => Number(b.rating) > 0).length;
+      const ratedMedia = state.media.filter((m) => Number(m.rating) > 0).length;
+
+      document.getElementById("countBooksDone").textContent = booksDone;
+      document.getElementById("countMediaDone").textContent = mediaDone;
+      document.getElementById("countRated").textContent = ratedBooks + ratedMedia;
+    }
+
+    // Troca entre Estante de Livros e Filmes & Séries
+    function setActiveTab(tabName) {
+      state.activeTab = tabName;
+      const isBooks = tabName === "bookshelf";
+
+      document.getElementById("panel-bookshelf").classList.toggle("hidden", !isBooks);
+      document.getElementById("panel-movies").classList.toggle("hidden", isBooks);
+
+      document.getElementById("heroKicker").textContent = isBooks
+        ? "✨ Estante interativa com prateleiras"
+        : "🎬 Catálogo de filmes e séries";
+      document.getElementById("heroTitle").textContent = isBooks
+        ? "PageCut — Estante de Livros"
+        : "PageCut — Filmes & Séries";
+
+      document.getElementById("onlineApiSelect").value = isBooks ? "openlibrary" : "tmdb-movie";
+
+      document.querySelectorAll(".main-tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? "main-tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-indigo-400/90 text-white shadow-xs transition active:scale-95"
+          : "main-tab-btn px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95";
+      });
+
+      document.querySelectorAll(".mobile-tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? "mobile-tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-indigo-400/90 text-white transition active:scale-95"
+          : "mobile-tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-slate-600 transition active:scale-95";
+      });
+    }
+
+    // Renderiza estrelas clicáveis compactas (1 a 5) com animação tátil
+    function buildStarButtons(currentRating, onPick) {
+      const wrap = document.createElement("div");
+      wrap.className = "flex items-center gap-0.5";
+      wrap.setAttribute("role", "group");
+      wrap.setAttribute("aria-label", "Avaliação de 1 a 5 estrelas");
+
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "★";
+        btn.title = `${i} ${i === 1 ? "estrela" : "estrelas"}`;
+        const filled = i <= Number(currentRating || 0);
+        btn.className = `text-xs sm:text-sm leading-none transition active:scale-125 ${
+          filled ? "text-amber-400 drop-shadow-[0_1px_2px_rgba(251,191,36,0.45)]" : "text-slate-300 hover:text-amber-300"
+        }`;
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          btn.classList.remove("star-pop");
+          void btn.offsetWidth;
+          btn.classList.add("star-pop");
+          onPick(i, btn);
+        });
+        wrap.appendChild(btn);
+      }
+      return wrap;
+    }
+
+    // Renderiza as 3 prateleiras físicas sombreadas da Estante de Livros
+    function renderBookshelves() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const matchesQuery = (b) =>
+        !q || b.title.toLowerCase().includes(q) || (b.author && b.author.toLowerCase().includes(q));
+
+      const buckets = {
+        reading: { el: document.getElementById("shelfReadingBooks"), countEl: document.getElementById("shelfCountReading") },
+        done: { el: document.getElementById("shelfDoneBooks"), countEl: document.getElementById("shelfCountDone") },
+        planned: { el: document.getElementById("shelfPlannedBooks"), countEl: document.getElementById("shelfCountPlanned") }
+      };
+
+      const bookStatusLabels = {
+        reading: { text: "Lendo", cls: "bg-amber-100/90 text-amber-800" },
+        done: { text: "Lido", cls: "bg-emerald-100/90 text-emerald-800" },
+        planned: { text: "Quero ler", cls: "bg-indigo-100/90 text-indigo-800" }
+      };
+
+      Object.entries(buckets).forEach(([statusKey, bucket]) => {
+        const showBucket = state.bookStatusFilter === "all" || state.bookStatusFilter === statusKey;
+        const zone = bucket.el.closest(".bookshelf-zone");
+        zone.classList.toggle("hidden", !showBucket);
+        if (!showBucket) return;
+
+        const list = state.books.filter((b) => b.status === statusKey && matchesQuery(b));
+        bucket.countEl.textContent = `${list.length} ${list.length === 1 ? "livro" : "livros"}`;
+        bucket.el.innerHTML = "";
+
+        if (!list.length) {
+          bucket.el.innerHTML = `<p class="col-span-full text-xs text-slate-400 italic pb-4">Nenhum livro nesta prateleira no momento.</p>`;
+          return;
+        }
+
+        list.forEach((book) => {
+          const card = document.createElement("article");
+          card.className = "shelf-book cursor-pointer flex flex-col items-center text-center group select-none";
+
+          const inner = document.createElement("div");
+          inner.className = "shelf-book-inner w-full bg-white/80 border border-white rounded-2xl p-2 flex flex-col gap-2";
+
+          const stInfo = bookStatusLabels[book.status] || bookStatusLabels.planned;
+          inner.innerHTML = `
+            <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-slate-100">
+              <img
+                src="${book.cover}"
+                onerror="this.src='https://placehold.co/320x480/e0e7ff/3730a3?text=PageCut'"
+                alt="Capa de ${book.title}"
+                class="w-full h-full object-cover"
+                loading="lazy"
+              />
+              <span class="absolute top-1.5 right-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-md ${stInfo.cls}">
+                ${stInfo.text}
+              </span>
+            </div>
+            <div class="px-0.5 text-left">
+              <h3 class="font-serif text-xs sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-1">${book.title}</h3>
+              <p class="text-[11px] text-slate-500 line-clamp-1">${book.author || "Autor"}</p>
+            </div>
+          `;
+
+          // Rodapé interno com estrelas clicáveis na própria prateleira
+          const starRow = document.createElement("div");
+          starRow.className = "flex items-center justify-between px-0.5 pt-0.5 border-t border-slate-200/60";
+          const starLabel = document.createElement("span");
+          starLabel.className = "text-[10px] font-medium text-slate-500";
+          starLabel.textContent = book.rating ? `${book.rating}/5 ★` : "Avaliar";
+
+          const stars = buildStarButtons(book.rating, (picked) => {
+            book.rating = book.rating === picked ? 0 : picked;
+            saveState();
+            showToast(book.rating ? `"${book.title}" avaliado com ${book.rating} ★` : `Avaliação removida de "${book.title}"`);
+            renderBookshelves();
+          });
+
+          starRow.appendChild(starLabel);
+          starRow.appendChild(stars);
+          inner.appendChild(starRow);
+
+          card.addEventListener("click", () => openDetailModal("books", book.id));
+          card.appendChild(inner);
+          bucket.el.appendChild(card);
+        });
+      });
+    }
+
+    // Renderiza pílulas de categoria da aba Filmes & Séries
+    function renderCategoryPills() {
+      const row = document.getElementById("categoryPillsRow");
+      document.getElementById("activeCategoryPillLabel").textContent = state.activeCategory;
+      row.innerHTML = "";
+
+      CATEGORIES.forEach((cat) => {
+        const active = state.activeCategory === cat;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = cat;
+        btn.className = active
+          ? "px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-indigo-400/90 text-white shadow-xs transition active:scale-95 shrink-0"
+          : "px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium glass-chip hover:bg-white/90 text-slate-600 transition active:scale-95 shrink-0";
+        btn.addEventListener("click", () => {
+          state.activeCategory = cat;
+          renderCategoryPills();
+          renderMediaGrid();
+        });
+        row.appendChild(btn);
+      });
+    }
+
+    const MEDIA_STATUS_META = {
+      watched: { label: "✓ Já vi", cls: "bg-emerald-100/90 text-emerald-800 border border-emerald-200/80" },
+      watching: { label: "▶ Assistindo", cls: "bg-amber-100/90 text-amber-800 border border-amber-200/80" },
+      watchlist: { label: "+ Quero ver", cls: "bg-white/80 text-slate-700 border border-white hover:bg-white" }
+    };
+
+    // Renderiza grade de filmes e séries com estrelas clicáveis
+    function renderMediaGrid() {
+      const grid = document.getElementById("mediaGrid");
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.media.filter((item) => {
+        const matchesSearch =
+          !q ||
+          item.title.toLowerCase().includes(q) ||
+          (item.category && item.category.toLowerCase().includes(q)) ||
+          (item.kind && item.kind.toLowerCase().includes(q));
+        const matchesCat =
+          q ||
+          state.activeCategory === "Em alta" ||
+          (Array.isArray(item.categories) && item.categories.includes(state.activeCategory));
+        const matchesStatus = state.mediaStatusFilter === "all" || item.status === state.mediaStatusFilter;
+        return matchesSearch && matchesCat && matchesStatus;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-8 text-center glass-panel rounded-2xl">Nenhum filme ou série encontrado para esse filtro.</p>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      filtered.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "glass-panel rounded-2xl p-2.5 flex flex-col gap-2 transition duration-300 hover:-translate-y-1.5 hover:shadow-lg cursor-pointer";
+
+        const st = MEDIA_STATUS_META[item.status] || MEDIA_STATUS_META.watchlist;
+        card.innerHTML = `
+          <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-slate-100">
+            <img
+              src="${item.poster}"
+              onerror="this.src='https://placehold.co/320x480/dbeafe/1e40af?text=PageCut'"
+              alt="Pôster de ${item.title}"
+              class="w-full h-full object-cover transition duration-300 hover:scale-105"
+              loading="lazy"
+            />
+            <span class="absolute top-2 left-2 text-[10px] font-semibold bg-white/85 text-slate-700 backdrop-blur-md border border-white px-2 py-0.5 rounded-full">
+              ${item.kind}
+            </span>
+          </div>
+          <div class="px-0.5">
+            <h3 class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-1">${item.title}</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">${item.category || "Geral"} ${item.year ? `• ${item.year}` : ""}</p>
+          </div>
+        `;
+
+        // Linha de estrelas clicáveis + botão de status
+        const footerBox = document.createElement("div");
+        footerBox.className = "mt-auto space-y-2 pt-1 border-t border-slate-200/60";
+
+        const starsLine = document.createElement("div");
+        starsLine.className = "flex items-center justify-between px-0.5";
+        const ratingText = document.createElement("span");
+        ratingText.className = "text-[10px] font-medium text-slate-500";
+        ratingText.textContent = item.rating ? `${item.rating}/5 ★` : "Sem nota";
+
+        const starsEl = buildStarButtons(item.rating, (picked) => {
+          item.rating = item.rating === picked ? 0 : picked;
+          saveState();
+          showToast(item.rating ? `"${item.title}" recebeu ${item.rating} ★` : `Nota removida de "${item.title}"`);
+          renderMediaGrid();
+        });
+
+        starsLine.appendChild(ratingText);
+        starsLine.appendChild(starsEl);
+
+        const statusBtn = document.createElement("button");
+        statusBtn.type = "button";
+        statusBtn.className = `w-full py-1.5 px-2 rounded-xl text-xs font-semibold transition active:scale-95 ${st.cls}`;
+        statusBtn.textContent = st.label;
+        statusBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const order = { watchlist: "watching", watching: "watched", watched: "watchlist" };
+          item.status = order[item.status] || "watched";
+          saveState();
+          showToast(`Status atualizado: ${item.title}`);
+          renderMediaGrid();
+        });
+
+        footerBox.appendChild(starsLine);
+        footerBox.appendChild(statusBtn);
+        card.appendChild(footerBox);
+
+        card.addEventListener("click", () => openDetailModal("media", item.id));
+        grid.appendChild(card);
+      });
+    }
+
+    // Modal translúcido estilo iOS para editar avaliação por estrelas, status e nota curta
+    function openDetailModal(collection, id) {
+      const list = collection === "books" ? state.books : state.media;
+      const item = list.find((x) => x.id === id);
+      if (!item) return;
+
+      state.modalTarget = { collection, id, tempRating: Number(item.rating || 0) };
+
+      const modal = document.getElementById("detailModal");
+      document.getElementById("modalCoverImg").src = collection === "books" ? item.cover : item.poster;
+      document.getElementById("modalKindBadge").textContent = collection === "books" ? "Livro" : (item.kind || "Filme");
+      document.getElementById("modalTitle").textContent = item.title;
+      document.getElementById("modalSubtitle").textContent =
+        collection === "books"
+          ? `${item.author || "Autor"} ${item.year ? `• ${item.year}` : ""}`
+          : `${item.category || "Catálogo"} ${item.year ? `• ${item.year}` : ""}`;
+
+      const statusSelect = document.getElementById("modalStatusSelect");
+      if (collection === "books") {
+        statusSelect.innerHTML = `
+          <option value="reading" ${item.status === "reading" ? "selected" : ""}>Lendo agora</option>
+          <option value="done" ${item.status === "done" ? "selected" : ""}>Concluído</option>
+          <option value="planned" ${item.status === "planned" ? "selected" : ""}>Quero ler</option>
+        `;
+      } else {
+        statusSelect.innerHTML = `
+          <option value="watching" ${item.status === "watching" ? "selected" : ""}>Assistindo</option>
+          <option value="watched" ${item.status === "watched" ? "selected" : ""}>Já vi</option>
+          <option value="watchlist" ${item.status === "watchlist" ? "selected" : ""}>Quero ver</option>
+        `;
+      }
+
+      document.getElementById("modalNoteInput").value = item.note || "";
+      renderModalStars();
+      modal.classList.remove("hidden");
+    }
+
+    function renderModalStars() {
+      const picker = document.getElementById("modalStarPicker");
+      const label = document.getElementById("modalRatingLabel");
+      const val = state.modalTarget ? state.modalTarget.tempRating : 0;
+      label.textContent = val ? `${val} de 5 ${val === 1 ? "estrela" : "estrelas"}` : "Sem avaliação ainda";
+
+      picker.innerHTML = "";
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "★";
+        const active = i <= val;
+        btn.className = `text-2xl leading-none transition active:scale-125 ${
+          active ? "text-amber-400 drop-shadow-[0_2px_4px_rgba(251,191,36,0.45)]" : "text-slate-300 hover:text-amber-300"
+        }`;
+        btn.addEventListener("click", () => {
+          if (!state.modalTarget) return;
+          state.modalTarget.tempRating = state.modalTarget.tempRating === i ? 0 : i;
+          renderModalStars();
+          const freshBtn = picker.children[i - 1];
+          if (freshBtn) freshBtn.classList.add("star-pop");
+        });
+        picker.appendChild(btn);
+      }
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detailModal").classList.add("hidden");
+      state.modalTarget = null;
+    }
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeDetailModal);
+    document.getElementById("detailModal").addEventListener("click", (e) => {
+      if (e.target.id === "detailModal") closeDetailModal();
+    });
+
+    document.getElementById("modalSaveBtn").addEventListener("click", () => {
+      if (!state.modalTarget) return;
+      const { collection, id, tempRating } = state.modalTarget;
+      const list = collection === "books" ? state.books : state.media;
+      const item = list.find((x) => x.id === id);
+      if (!item) return;
+
+      item.rating = tempRating;
+      item.status = document.getElementById("modalStatusSelect").value;
+      item.note = document.getElementById("modalNoteInput").value.trim();
+
+      saveState();
+      renderBookshelves();
+      renderMediaGrid();
+      closeDetailModal();
+      showToast(`Salvo: ${item.title}`);
+    });
+
+    document.getElementById("modalDeleteBtn").addEventListener("click", () => {
+      if (!state.modalTarget) return;
+      const { collection, id } = state.modalTarget;
+      if (collection === "books") {
+        state.books = state.books.filter((b) => b.id !== id);
+        renderBookshelves();
+      } else {
+        state.media = state.media.filter((m) => m.id !== id);
+        renderMediaGrid();
+      }
+      saveState();
+      closeDetailModal();
+      showToast("Item removido da sua coleção.");
+    });
+
+    // Busca online na Open Library (livros) e TMDB (filmes/séries)
+    async function searchOnlineCatalog() {
+      const term = document.getElementById("searchInput").value.trim();
+      const source = document.getElementById("onlineApiSelect").value;
+      const panel = document.getElementById("onlineResultsPanel");
+      const grid = document.getElementById("onlineResultsGrid");
+      const heading = document.getElementById("onlineResultsHeading");
+
+      if (!term) {
+        showToast("Digite um nome para pesquisar online.");
+        return;
+      }
+
+      panel.classList.remove("hidden");
+      grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-4">Buscando "${term}"...</p>`;
+
+      try {
+        if (source === "openlibrary") {
+          heading.textContent = `Open Library — "${term}"`;
+          const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(term)}&limit=10`);
+          const data = await res.json();
+          const docs = Array.isArray(data.docs) ? data.docs : [];
+
+          if (!docs.length) {
+            grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-4">Nenhum livro encontrado na Open Library.</p>`;
+            return;
+          }
+
+          grid.innerHTML = "";
+          docs.forEach((doc) => {
+            const bookItem = {
+              id: `ol-${doc.key || Math.random().toString(36).slice(2)}`,
+              title: doc.title || "Sem título",
+              author: Array.isArray(doc.author_name) ? doc.author_name.slice(0, 2).join(", ") : "Autor desconhecido",
+              year: doc.first_publish_year ? String(doc.first_publish_year) : "",
+              cover: doc.cover_i
+                ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`
+                : "https://placehold.co/320x480/e0e7ff/3730a3?text=Sem+Capa",
+              status: "planned",
+              rating: 0,
+              note: ""
+            };
+
+            const card = document.createElement("article");
+            card.className = "bg-white/75 border border-white rounded-2xl p-2.5 flex flex-col gap-2 transition hover:-translate-y-1";
+            card.innerHTML = `
+              <div class="aspect-[2/3] rounded-xl overflow-hidden bg-slate-100">
+                <img src="${bookItem.cover}" onerror="this.src='https://placehold.co/320x480/e0e7ff/3730a3?text=Capa'" alt="${bookItem.title}" class="w-full h-full object-cover" loading="lazy" />
+              </div>
+              <h3 class="font-serif text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1">${bookItem.title}</h3>
+              <p class="text-[11px] text-slate-500 line-clamp-1">${bookItem.author}</p>
+              <button type="button" class="mt-auto w-full py-1.5 px-2 rounded-xl text-xs font-semibold bg-indigo-400/90 hover:bg-indigo-500 text-white transition active:scale-95">
+                + Na prateleira
+              </button>
+            `;
+            card.querySelector("button").addEventListener("click", () => {
+              if (!state.books.some((b) => b.id === bookItem.id)) {
+                state.books.unshift(bookItem);
+                saveState();
+                renderBookshelves();
+              }
+              setActiveTab("bookshelf");
+              showToast(`Adicionado à estante: ${bookItem.title}`);
+            });
+            grid.appendChild(card);
+          });
+        } else {
+          if (!TMDB_API_KEY) {
+            heading.textContent = "TMDB — Chave não configurada";
+            grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-600 py-4">Para buscar filmes e séries ao vivo no TMDB, insira sua chave gratuita na constante <code>TMDB_API_KEY</code> do código. Enquanto isso, explore a lista da aba Filmes &amp; Séries ou pesquise livros na Open Library!</p>`;
+            return;
+          }
+
+          const kindParam = source === "tmdb-movie" ? "movie" : "tv";
+          heading.textContent = `TMDB (${kindParam === "movie" ? "Filmes" : "Séries"}) — "${term}"`;
+          const res = await fetch(
+            `https://api.themoviedb.org/3/search/${kindParam}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=pt-BR&query=${encodeURIComponent(term)}`
+          );
+          const data = await res.json();
+          const results = Array.isArray(data.results) ? data.results.slice(0, 10) : [];
+
+          if (!results.length) {
+            grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-4">Nenhum resultado encontrado no TMDB.</p>`;
+            return;
+          }
+
+          grid.innerHTML = "";
+          results.forEach((m) => {
+            const title = m.title || m.name || "Sem título";
+            const date = m.release_date || m.first_air_date || "";
+            const mediaItem = {
+              id: `tmdb-${kindParam}-${m.id}`,
+              title,
+              kind: kindParam === "movie" ? "Filme" : "Série",
+              category: "Em alta",
+              categories: ["Em alta"],
+              year: date ? date.slice(0, 4) : "",
+              poster: m.poster_path
+                ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
+                : "https://placehold.co/320x480/dbeafe/1e40af?text=Sem+Poster",
+              status: "watchlist",
+              rating: 0,
+              note: ""
+            };
+
+            const card = document.createElement("article");
+            card.className = "bg-white/75 border border-white rounded-2xl p-2.5 flex flex-col gap-2 transition hover:-translate-y-1";
+            card.innerHTML = `
+              <div class="aspect-[2/3] rounded-xl overflow-hidden bg-slate-100">
+                <img src="${mediaItem.poster}" onerror="this.src='https://placehold.co/320x480/dbeafe/1e40af?text=Poster'" alt="${mediaItem.title}" class="w-full h-full object-cover" loading="lazy" />
+              </div>
+              <h3 class="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1">${mediaItem.title}</h3>
+              <p class="text-[11px] text-slate-500">${mediaItem.kind} ${mediaItem.year ? `• ${mediaItem.year}` : ""}</p>
+              <button type="button" class="mt-auto w-full py-1.5 px-2 rounded-xl text-xs font-semibold bg-indigo-400/90 hover:bg-indigo-500 text-white transition active:scale-95">
+                + Adicionar
+              </button>
+            `;
+            card.querySelector("button").addEventListener("click", () => {
+              if (!state.media.some((item) => item.id === mediaItem.id)) {
+                state.media.unshift(mediaItem);
+                saveState();
+                renderMediaGrid();
+              }
+              setActiveTab("movies");
+              showToast(`Adicionado: ${mediaItem.title}`);
+            });
+            grid.appendChild(card);
+          });
+        }
+      } catch {
+        grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-rose-600 py-4">Não foi possível consultar o catálogo online agora.</p>`;
+      }
+    }
+
+    // Eventos globais
+    document.querySelectorAll(".main-tab-btn, .mobile-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll(".book-status-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.bookStatusFilter = btn.dataset.bookStatus;
+        document.querySelectorAll(".book-status-btn").forEach((b) => {
+          const active = b.dataset.bookStatus === state.bookStatusFilter;
+          b.className = active
+            ? "book-status-btn px-3.5 py-1.5 rounded-full font-semibold bg-indigo-400/90 text-white transition active:scale-95 shrink-0"
+            : "book-status-btn px-3.5 py-1.5 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0";
+        });
+        renderBookshelves();
+      });
+    });
+
+    document.querySelectorAll(".media-filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mediaStatusFilter = btn.dataset.mediaFilter;
+        document.querySelectorAll(".media-filter-btn").forEach((b) => {
+          const active = b.dataset.mediaFilter === state.mediaStatusFilter;
+          b.className = active
+            ? "media-filter-btn px-3 py-1 rounded-full font-semibold bg-indigo-400/90 text-white transition active:scale-95 shrink-0"
+            : "media-filter-btn px-3 py-1 rounded-full font-semibold text-slate-600 hover:text-slate-900 transition active:scale-95 shrink-0";
+        });
+        renderMediaGrid();
+      });
+    });
+
+    document.querySelectorAll(".open-media-modal-btn").forEach((btn) => {
+      btn.addEventListener("click", () => openDetailModal("media", btn.dataset.openMedia));
+    });
+
+    document.querySelectorAll(".pill-jump-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeCategory = btn.dataset.pillJump;
+        renderCategoryPills();
+        renderMediaGrid();
+      });
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearLocalSearchBtn = document.getElementById("clearLocalSearchBtn");
+
+    searchInput.addEventListener("input", () => {
+      state.searchQuery = searchInput.value;
+      clearLocalSearchBtn.classList.toggle("hidden", !state.searchQuery.trim());
+      renderBookshelves();
+      renderMediaGrid();
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") searchOnlineCatalog();
+    });
+
+    clearLocalSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      state.searchQuery = "";
+      clearLocalSearchBtn.classList.add("hidden");
+      renderBookshelves();
+      renderMediaGrid();
+    });
+
+    document.getElementById("onlineSearchBtn").addEventListener("click", searchOnlineCatalog);
+    document.getElementById("closeOnlineResultsBtn").addEventListener("click", () => {
+      document.getElementById("onlineResultsPanel").classList.add("hidden");
+    });
+
+    // Alternadores de moldura: iPad / Celular / Tela cheia
+    const modeIpadBtn = document.getElementById("modeIpadBtn");
+    const modeMobileBtn = document.getElementById("modeMobileBtn");
+    const modeFullBtn = document.getElementById("modeFullBtn");
+
+    function applyFrameMode(mode) {
+      document.body.classList.remove("ipad-frame-mode", "mobile-frame-mode");
+      if (mode === "ipad") document.body.classList.add("ipad-frame-mode");
+      if (mode === "mobile") document.body.classList.add("mobile-frame-mode");
+
+      [
+        [modeIpadBtn, mode === "ipad"],
+        [modeMobileBtn, mode === "mobile"],
+        [modeFullBtn, mode === "full"]
+      ].forEach(([btn, active]) => {
+        if (!btn) return;
+        btn.className = active
+          ? "px-2.5 py-1 rounded-full font-medium bg-white/95 text-slate-800 shadow-2xs transition active:scale-95"
+          : "px-2.5 py-1 rounded-full font-medium text-slate-600 hover:text-slate-900 transition active:scale-95";
+      });
+    }
+
+    modeIpadBtn.addEventListener("click", () => applyFrameMode("ipad"));
+    modeMobileBtn.addEventListener("click", () => applyFrameMode("mobile"));
+    if (modeFullBtn) {
+      modeFullBtn.addEventListener("click", () => applyFrameMode("full"));
+    }
+
+    // Exportar e Importar backup JSON
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const dataStr = JSON.stringify({ books: state.books, media: state.media }, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pagecut-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup PageCut exportado em JSON.");
+    });
+
+    const importInput = document.getElementById("importInput");
+    document.getElementById("importBtn").addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          if (Array.isArray(parsed.books)) state.books = parsed.books;
+          if (Array.isArray(parsed.media)) state.media = parsed.media;
+          saveState();
+          renderBookshelves();
+          renderMediaGrid();
+          showToast("Backup JSON importado!");
+        } catch {
+          showToast("Arquivo JSON inválido.");
+        }
+      };
+      reader.readAsText(file);
+      importInput.value = "";
+    });
+
+    // Inicialização
+    renderCategoryPills();
+    renderBookshelves();
+    renderMediaGrid();
+    updateCounters();
+  </script>
+</body>
+</html>
