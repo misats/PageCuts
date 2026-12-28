@@ -771,6 +771,13 @@
           </div>
         `;
 
+        // Links de streaming no próprio cartão da capa.
+        const streamingBar = document.createElement("div");
+        streamingBar.className = "px-0.5";
+        addStreamingLinks(streamingBar, item.title);
+        streamingBar.addEventListener("click", (event) => event.stopPropagation());
+        card.appendChild(streamingBar);
+
         // Linha de estrelas clicáveis + botão de status
         const footerBox = document.createElement("div");
         footerBox.className = "mt-auto space-y-2 pt-1 border-t border-slate-200/60";
