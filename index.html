@@ -1317,7 +1317,15 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result || "{}"));
-          if (Array.isArray(parsed.books)) state.books = parsed.books;
+          if (parsed.merge === true && Array.isArray(parsed.books)) {
+            const normalizeTitle = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+            parsed.books.forEach((book) => {
+              if (!book || typeof book.title !== "string" || !book.title.trim()) return;
+              const existing = state.books.find((item) => normalizeTitle(item.title) === normalizeTitle(book.title));
+              if (existing) Object.assign(existing, book, { id: existing.id, note: book.note || existing.note || "" });
+              else state.books.unshift(book);
+            });
+          } else if (Array.isArray(parsed.books)) state.books = parsed.books;
           if (Array.isArray(parsed.media)) state.media = parsed.media;
           saveState();
           renderBookshelves();
