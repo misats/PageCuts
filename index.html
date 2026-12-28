@@ -224,7 +224,7 @@
         <span class="text-xs text-slate-600">Cadastre um livro, filme ou série.</span>
       </div>
 
-      <!-- Barra de busca local + busca online (Open Library / TMDB) -->
+      <!-- Barra de busca local + busca online (Open Library / Apple / TVmaze) -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div class="flex-1 flex items-center gap-2 bg-white/75 focus-within:bg-white/95 focus-within:ring-2 focus-within:ring-indigo-300/80 border border-white rounded-full px-4 py-2 transition shadow-2xs">
           <span class="text-slate-400 text-sm">🔍</span>
@@ -242,8 +242,8 @@
         <div class="flex items-center gap-1.5">
           <select id="onlineApiSelect" aria-label="Escolher catálogo online" class="glass-chip rounded-full px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
             <option value="openlibrary">Open Library (Livros)</option>
-            <option value="tmdb-movie">TMDB (Filmes)</option>
-            <option value="tmdb-tv">TMDB (Séries)</option>
+            <option value="apple-movie">Apple (Filmes)</option>
+            <option value="tvmaze">TVmaze (Séries)</option>
           </select>
           <button id="onlineSearchBtn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold bg-indigo-400/90 hover:bg-indigo-500 text-white shadow-xs transition active:scale-95 shrink-0">
             Buscar online
@@ -458,8 +458,6 @@
   </dialog>
 
   <script>
-    // Chave opcional do TMDB para pesquisa ao vivo de filmes e séries
-    const TMDB_API_KEY = "";
     const STORAGE_KEY = "pagecut_preview_state_v1";
 
     const CATEGORIES = ["Em alta", "Aventura", "Animação", "Romance", "Ação", "Terror", "Dorama", "Especial"];
@@ -562,7 +560,7 @@
         ? "PageCut — Estante de Livros"
         : "PageCut — Filmes & Séries";
 
-      document.getElementById("onlineApiSelect").value = isBooks ? "openlibrary" : "tmdb-movie";
+      document.getElementById("onlineApiSelect").value = isBooks ? "openlibrary" : "apple-movie";
 
       document.querySelectorAll(".main-tab-btn").forEach((btn) => {
         const active = btn.dataset.tab === tabName;
@@ -918,7 +916,22 @@
       showToast("Item removido da sua coleção.");
     });
 
-    // Busca online na Open Library (livros) e TMDB (filmes/séries)
+    // Busca online na Open Library (livros), Apple (filmes) e TVmaze (séries)
+    // Busca de filmes no catálogo público da Apple.
+    function searchAppleMovies(term) {
+      return new Promise((resolve, reject) => {
+        const name = "pagecutApple" + Date.now() + Math.random().toString(36).slice(2);
+        const script = document.createElement("script");
+        let timer;
+        function finish() { clearTimeout(timer); script.remove(); delete window[name]; }
+        window[name] = (data) => { finish(); resolve(data); };
+        script.onerror = () => { finish(); reject(new Error("Apple")); };
+        timer = setTimeout(() => { finish(); reject(new Error("Tempo esgotado")); }, 15000);
+        script.src = "https://itunes.apple.com/search?media=movie&entity=movie&country=BR&limit=10&term=" + encodeURIComponent(term) + "&callback=" + name;
+        document.head.appendChild(script);
+      });
+    }
+
     async function searchOnlineCatalog() {
       const term = document.getElementById("searchInput").value.trim();
       const source = document.getElementById("onlineApiSelect").value;
@@ -985,66 +998,68 @@
             grid.appendChild(card);
           });
         } else {
-          if (!TMDB_API_KEY) {
-            heading.textContent = "TMDB — Chave não configurada";
-            grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-600 py-4">Para buscar filmes e séries ao vivo no TMDB, insira sua chave gratuita na constante <code>TMDB_API_KEY</code> do código. Enquanto isso, explore a lista da aba Filmes &amp; Séries ou pesquise livros na Open Library!</p>`;
-            return;
+          const isMovie = source === "apple-movie";
+          heading.textContent = (isMovie ? "Apple — Filmes" : "TVmaze — Séries") + ' — "' + term + '"';
+          let results;
+          if (isMovie) {
+            const data = await searchAppleMovies(term);
+            results = (data.results || []).filter((r) => r.kind === "feature-movie").slice(0, 10).map((r) => ({
+              id: "apple-" + r.trackId, title: r.trackName || r.collectionName,
+              year: (r.releaseDate || "").slice(0, 4), poster: r.artworkUrl100,
+              sourceUrl: r.trackViewUrl
+            }));
+          } else {
+            const response = await fetch("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(term));
+            if (!response.ok) throw new Error("TVmaze");
+            const data = await response.json();
+            results = data.slice(0, 10).map(({ show: r }) => ({
+              id: "tvmaze-" + r.id, title: r.name, year: (r.premiered || "").slice(0, 4),
+              poster: r.image && (r.image.original || r.image.medium), sourceUrl: r.url
+            }));
           }
-
-          const kindParam = source === "tmdb-movie" ? "movie" : "tv";
-          heading.textContent = `TMDB (${kindParam === "movie" ? "Filmes" : "Séries"}) — "${term}"`;
-          const res = await fetch(
-            `https://api.themoviedb.org/3/search/${kindParam}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=pt-BR&query=${encodeURIComponent(term)}`
-          );
-          const data = await res.json();
-          const results = Array.isArray(data.results) ? data.results.slice(0, 10) : [];
-
-          if (!results.length) {
-            grid.innerHTML = `<p class="col-span-full text-xs sm:text-sm text-slate-500 py-4">Nenhum resultado encontrado no TMDB.</p>`;
-            return;
-          }
-
           grid.innerHTML = "";
-          results.forEach((m) => {
-            const title = m.title || m.name || "Sem título";
-            const date = m.release_date || m.first_air_date || "";
-            const mediaItem = {
-              id: `tmdb-${kindParam}-${m.id}`,
-              title,
-              kind: kindParam === "movie" ? "Filme" : "Série",
-              category: "Em alta",
-              categories: ["Em alta"],
-              year: date ? date.slice(0, 4) : "",
-              poster: m.poster_path
-                ? `https://image.tmdb.org/t/p/w500${m.poster_path}`
-                : "https://placehold.co/320x480/dbeafe/1e40af?text=Sem+Poster",
-              status: "watchlist",
-              rating: 0,
-              note: ""
+          if (!results.length) {
+            const message = document.createElement("p");
+            message.textContent = "Nenhum resultado encontrado. Tente outro título.";
+            grid.appendChild(message);
+            return;
+          }
+          results.forEach((r) => {
+            const item = {
+              id: r.id, title: r.title || "Sem título", year: r.year || "",
+              kind: isMovie ? "Filme" : "Série", poster: r.poster || "",
+              category: "Em alta", categories: ["Em alta"], status: "watchlist", rating: 0, note: ""
             };
-
             const card = document.createElement("article");
-            card.className = "bg-white/75 border border-white rounded-2xl p-2.5 flex flex-col gap-2 transition hover:-translate-y-1";
-            card.innerHTML = `
-              <div class="aspect-[2/3] rounded-xl overflow-hidden bg-slate-100">
-                <img src="${mediaItem.poster}" onerror="this.src='https://placehold.co/320x480/dbeafe/1e40af?text=Poster'" alt="${mediaItem.title}" class="w-full h-full object-cover" loading="lazy" />
-              </div>
-              <h3 class="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1">${mediaItem.title}</h3>
-              <p class="text-[11px] text-slate-500">${mediaItem.kind} ${mediaItem.year ? `• ${mediaItem.year}` : ""}</p>
-              <button type="button" class="mt-auto w-full py-1.5 px-2 rounded-xl text-xs font-semibold bg-indigo-400/90 hover:bg-indigo-500 text-white transition active:scale-95">
-                + Adicionar
-              </button>
-            `;
-            card.querySelector("button").addEventListener("click", () => {
-              if (!state.media.some((item) => item.id === mediaItem.id)) {
-                state.media.unshift(mediaItem);
-                saveState();
-                renderMediaGrid();
-              }
+            card.className = "bg-white/75 border border-white rounded-2xl p-2.5 flex flex-col gap-2";
+            if (item.poster) {
+              const image = document.createElement("img");
+              image.src = item.poster; image.alt = item.title;
+              image.className = "w-full aspect-[2/3] object-cover rounded-xl";
+              card.appendChild(image);
+            }
+            const title = document.createElement("h3");
+            title.textContent = item.title + (item.year ? " (" + item.year + ")" : "");
+            title.className = "text-sm font-semibold";
+            card.appendChild(title);
+            if (r.sourceUrl) {
+              const link = document.createElement("a");
+              link.href = r.sourceUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+              link.textContent = isMovie ? "Ver na Apple" : "Fonte: TVmaze";
+              link.className = "text-xs underline";
+              card.appendChild(link);
+            }
+            const button = document.createElement("button");
+            button.type = "button"; button.textContent = "+ Adicionar";
+            button.className = "mt-auto w-full py-2 rounded-xl text-xs font-semibold bg-indigo-400 text-white";
+            button.addEventListener("click", () => {
+              if (!state.media.some((m) => m.id === item.id)) {
+                state.media.unshift(item); saveState(); renderMediaGrid();
+                showToast("Adicionado: " + item.title);
+              } else showToast("Este título já está na biblioteca.");
               setActiveTab("movies");
-              showToast(`Adicionado: ${mediaItem.title}`);
             });
-            grid.appendChild(card);
+            card.appendChild(button); grid.appendChild(card);
           });
         }
       } catch {
@@ -1171,7 +1186,7 @@
     document.getElementById("addTitleBtn").addEventListener("click", () => {
       addTitleForm.reset();
       const source = document.getElementById("onlineApiSelect").value;
-      document.getElementById("newKind").value = state.activeTab === "bookshelf" ? "Livro" : source === "tmdb-tv" ? "Série" : "Filme";
+      document.getElementById("newKind").value = state.activeTab === "bookshelf" ? "Livro" : source === "tvmaze" ? "Série" : "Filme";
       addTitleDialog.showModal();
     });
     document.getElementById("cancelAddTitle").addEventListener("click", () => addTitleDialog.close());
